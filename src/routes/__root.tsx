@@ -5,7 +5,7 @@ import { site } from '../lib/site'
 
 import '../styles.css'
 
-const siteName = `${site.name} — AJ | AI & ML Portfolio`
+const siteName = 'ASHISH ANAND (AJ) - PORTFOLIO'
 const siteDescription = site.description
 
 export const Route = createRootRoute({

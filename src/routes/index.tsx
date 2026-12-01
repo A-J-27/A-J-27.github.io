@@ -24,8 +24,7 @@ import { pageMeta, site } from '../lib/site'
 
 export const Route = createFileRoute('/')({
   component: PortfolioHome,
-  head: () =>
-    pageMeta('Ashish Anand — AJ | AI & ML Portfolio', site.description),
+  head: () => pageMeta('ASHISH ANAND (AJ) - PORTFOLIO', site.description),
 })
 
 const skillGroups = [
