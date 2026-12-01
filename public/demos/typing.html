@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#221c15" />
+    <title>Typing Sprint — AJ's Playground</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: #221c15;
+        color: #ead8bf;
+        font-family: ui-monospace, 'Courier New', monospace;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 28px;
+      }
+      .app {
+        width: min(100%, 550px);
+      }
+      .label {
+        font-size: 9px;
+        letter-spacing: 2px;
+        color: #b39a79;
+        margin: 0 0 15px;
+      }
+      h1 {
+        font-family: system-ui, sans-serif;
+        font-weight: 500;
+        letter-spacing: -1px;
+        font-size: 30px;
+        margin: 0;
+      }
+      .intro {
+        font-size: 11px;
+        color: #ad967a;
+        line-height: 1.8;
+        margin: 8px 0 25px;
+      }
+      .stats {
+        display: flex;
+        gap: 35px;
+        margin-bottom: 23px;
+      }
+      .stat strong {
+        display: block;
+        color: #e6bf90;
+        font-family: system-ui, sans-serif;
+        font-size: 33px;
+        font-weight: 400;
+        line-height: 1.1;
+      }
+      .stat span {
+        display: block;
+        font-size: 8px;
+        letter-spacing: 1px;
+        color: #9f896e;
+        margin-top: 7px;
+      }
+      .passage {
+        position: relative;
+        background: #2c241a;
+        border: 1px solid #58462f;
+        border-radius: 8px;
+        padding: 20px;
+        font-size: 15px;
+        line-height: 2;
+        color: #8a765c;
+        overflow-wrap: break-word;
+      }
+      .passage .correct {
+        color: #ead1aa;
+      }
+      .passage .incorrect {
+        color: #ffb9a0;
+        background: #883a2538;
+      }
+      .passage .current {
+        border-left: 2px solid #e9cda5;
+        margin-left: -2px;
+      }
+      label {
+        display: block;
+        font-size: 10px;
+        color: #baa080;
+        margin: 18px 0 8px;
+      }
+      textarea {
+        width: 100%;
+        resize: vertical;
+        min-height: 85px;
+        padding: 13px;
+        background: #1a160f;
+        color: #f0d5ae;
+        border: 1px solid #5c482e;
+        border-radius: 5px;
+        font:
+          13px/1.8 ui-monospace,
+          monospace;
+      }
+      textarea::placeholder {
+        color: #897357;
+      }
+      textarea:focus-visible,
+      button:focus-visible {
+        outline: 2px solid #dbb584;
+        outline-offset: 3px;
+      }
+      .bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        margin-top: 18px;
+      }
+      .reset {
+        font:
+          10px ui-monospace,
+          monospace;
+        background: #453522;
+        border: 1px solid #715839;
+        color: #e8c69d;
+        border-radius: 5px;
+        padding: 10px 14px;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .reset:hover {
+        background: #60472b;
+      }
+      #status {
+        font-size: 10px;
+        color: #c7aa86;
+        line-height: 1.7;
+        margin: 0;
+        max-width: 340px;
+      }
+      textarea:disabled {
+        opacity: 0.6;
+      }
+      @media (max-width: 420px) {
+        body {
+          padding: 20px;
+        }
+        .passage {
+          font-size: 12px;
+          padding: 15px;
+        }
+        .stats {
+          gap: 28px;
+        }
+        .stat strong {
+          font-size: 28px;
+        }
+        .bottom {
+          align-items: flex-start;
+        }
+        .reset {
+          white-space: nowrap;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <p class="label">03 / TYPING SPRINT</p>
+      <h1>Find your flow.</h1>
+      <p class="intro">
+        Thirty seconds. One thought at a time.<br />The timer starts with your
+        first keystroke.
+      </p>
+      <div class="stats">
+        <div class="stat">
+          <strong id="wpm">0</strong><span>WORDS / MIN</span>
+        </div>
+        <div class="stat">
+          <strong id="accuracy">100%</strong><span>ACCURACY</span>
+        </div>
+        <div class="stat">
+          <strong id="time">30</strong><span>SECONDS LEFT</span>
+        </div>
+      </div>
+      <div id="passage" class="passage" aria-label="Text to type"></div>
+      <label for="input">Type the passage below</label
+      ><textarea
+        id="input"
+        rows="2"
+        placeholder="Start here when you’re ready…"
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        autocorrect="off"
+      ></textarea>
+      <div class="bottom">
+        <p id="status" role="status">Stay curious. Keep typing.</p>
+        <button type="button" class="reset" id="reset">↻ Try again</button>
+      </div>
+    </main>
+    <script>
+      'use strict'
+      const passages = [
+        'the best way to learn to code is to build something you love. start small and stay curious. every line is a lesson and every bug is a chance to understand a little more. progress comes from showing up and trying again.',
+        'great ideas begin with simple questions. what if we could make this better? write a little code and see where it leads. take your time to understand the problem and the solution will start to become clear.',
+        'a curious mind sees possibility in ordinary things. learning is a journey of small discoveries. build a tiny game or a useful tool. share what you learn and keep making things that help you grow.',
+      ]
+      const input = document.getElementById('input'),
+        passage = document.getElementById('passage'),
+        wpm = document.getElementById('wpm'),
+        accuracy = document.getElementById('accuracy'),
+        timeEl = document.getElementById('time'),
+        statusEl = document.getElementById('status')
+      let text = '',
+        started = 0,
+        timer = null,
+        ended = false,
+        round = -1,
+        composing = false
+      function update() {
+        const typed = input.value
+        let correct = 0
+        for (let i = 0; i < typed.length; i++) {
+          if (typed[i] === text[i]) correct++
+        }
+        const elapsed = started
+          ? Math.max(0.5, Math.min(30, (Date.now() - started) / 1000))
+          : 0
+        wpm.textContent = elapsed
+          ? String(Math.round(correct / 5 / (elapsed / 60)))
+          : '0'
+        accuracy.textContent =
+          (typed.length ? Math.round((correct / typed.length) * 100) : 100) +
+          '%'
+        const remaining = started
+          ? Math.max(0, Math.ceil(30 - (Date.now() - started) / 1000))
+          : 30
+        timeEl.textContent = String(remaining)
+        ;[...passage.children].forEach((span, i) => {
+          span.className =
+            i < typed.length
+              ? typed[i] === text[i]
+                ? 'correct'
+                : 'incorrect'
+              : i === typed.length
+                ? 'current'
+                : ''
+        })
+        if (!ended && (remaining === 0 || typed.length >= text.length)) {
+          ended = true
+          clearInterval(timer)
+          input.disabled = true
+          statusEl.textContent =
+            'Nice work! ' +
+            wpm.textContent +
+            ' WPM with ' +
+            accuracy.textContent +
+            ' accuracy. Another round?'
+        }
+      }
+      function newRound() {
+        clearInterval(timer)
+        round = (round + 1) % passages.length
+        text = passages[round]
+        started = 0
+        timer = null
+        ended = false
+        input.value = ''
+        input.disabled = false
+        input.maxLength = text.length
+        passage.replaceChildren()
+        for (const char of text) {
+          const span = document.createElement('span')
+          span.textContent = char
+          passage.append(span)
+        }
+        statusEl.textContent = 'Stay curious. Keep typing.'
+        update()
+      }
+      input.addEventListener('input', () => {
+        if (composing || ended) return
+        if (!started && input.value.length) {
+          started = Date.now()
+          timer = setInterval(update, 100)
+        }
+        update()
+      })
+      input.addEventListener('compositionstart', () => {
+        composing = true
+      })
+      input.addEventListener('compositionend', () => {
+        composing = false
+        input.dispatchEvent(new Event('input'))
+      })
+      input.addEventListener('paste', (event) => {
+        event.preventDefault()
+        statusEl.textContent =
+          'Give your fingers a turn — type the passage to play.'
+      })
+      input.addEventListener('drop', (event) => event.preventDefault())
+      document.getElementById('reset').addEventListener('click', () => {
+        newRound()
+        input.focus()
+      })
+      newRound()
+    </script>
+  </body>
+</html>

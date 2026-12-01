@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1b1723" />
+    <title>Memory Match — AJ's Playground</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: #1b1723;
+        color: #e6dbf1;
+        font-family: ui-monospace, 'Courier New', monospace;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 25px;
+      }
+      .app {
+        width: min(100%, 350px);
+      }
+      .label {
+        font-size: 9px;
+        letter-spacing: 2px;
+        color: #a491bb;
+        margin: 0 0 14px;
+      }
+      h1 {
+        font-family: system-ui, sans-serif;
+        font-size: 29px;
+        font-weight: 500;
+        letter-spacing: -1px;
+        margin: 0;
+      }
+      .intro {
+        font-size: 11px;
+        color: #a795bc;
+        margin: 8px 0 22px;
+        line-height: 1.7;
+      }
+      .stats {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: #ad9abb;
+        margin-bottom: 17px;
+      }
+      .stats strong {
+        font-weight: 500;
+        color: #d8c5ee;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button:focus-visible {
+        outline: 2px solid #d2bce8;
+        outline-offset: 3px;
+      }
+      .card {
+        aspect-ratio: 1;
+        border: 1px solid #59466c;
+        background: #362a43;
+        color: #9b83b2;
+        border-radius: 8px;
+        font-size: 25px;
+        transition:
+          background 0.2s,
+          transform 0.2s,
+          color 0.2s;
+      }
+      .card:hover:not(:disabled) {
+        background: #49365b;
+        transform: translateY(-2px);
+      }
+      .card.open {
+        background: #cfb9e7;
+        color: #382641;
+        border-color: #d2c1e2;
+      }
+      .card.matched {
+        background: #4c3a5b;
+        border-color: #9472ac;
+        color: #d9c3eb;
+        cursor: default;
+      }
+      .bottom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 19px;
+        gap: 14px;
+      }
+      .reset {
+        border: 1px solid #6b5480;
+        border-radius: 5px;
+        padding: 9px 12px;
+        background: #3a2c48;
+        color: #d6c2e8;
+        font-size: 10px;
+      }
+      .reset:hover {
+        background: #564168;
+      }
+      #status {
+        font-size: 10px;
+        color: #c3a5dd;
+        line-height: 1.6;
+        margin: 0;
+      }
+      #live {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      @media (max-width: 350px) {
+        body {
+          padding: 18px;
+        }
+        .grid {
+          gap: 8px;
+        }
+        .card {
+          font-size: 21px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <p class="label">02 / MEMORY MATCH</p>
+      <h1>Find your match.</h1>
+      <p class="intro">Twelve cards. Six pairs. A little focus.</p>
+      <div class="stats">
+        <span>Moves <strong id="moves">00</strong></span
+        ><span>Pairs <strong id="pairs">0 / 6</strong></span
+        ><span>Time <strong id="time">00:00</strong></span>
+      </div>
+      <div class="grid" id="grid" aria-label="Memory cards"></div>
+      <div class="bottom">
+        <p id="status" role="status">Pick a card to begin.</p>
+        <button type="button" class="reset" id="reset">↻ New game</button>
+      </div>
+      <p id="live" aria-live="polite"></p>
+    </main>
+    <script>
+      'use strict'
+      const symbols = ['{ }', '</>', '#', '&', '[ ]', 'λ']
+      const grid = document.getElementById('grid'),
+        movesEl = document.getElementById('moves'),
+        pairsEl = document.getElementById('pairs'),
+        timeEl = document.getElementById('time'),
+        statusEl = document.getElementById('status'),
+        live = document.getElementById('live')
+      let deck = [],
+        opened = [],
+        matched = new Set(),
+        moves = 0,
+        pairs = 0,
+        locked = false,
+        timer = null,
+        timeout = null,
+        startedAt = 0
+      function clock() {
+        const seconds = Math.floor((Date.now() - startedAt) / 1000)
+        timeEl.textContent =
+          String(Math.floor(seconds / 60)).padStart(2, '0') +
+          ':' +
+          String(seconds % 60).padStart(2, '0')
+      }
+      function newGame() {
+        clearInterval(timer)
+        clearTimeout(timeout)
+        timer = null
+        opened = []
+        matched = new Set()
+        moves = 0
+        pairs = 0
+        locked = false
+        startedAt = 0
+        deck = [...symbols, ...symbols]
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1))
+          ;[deck[i], deck[j]] = [deck[j], deck[i]]
+        }
+        movesEl.textContent = '00'
+        pairsEl.textContent = '0 / 6'
+        timeEl.textContent = '00:00'
+        statusEl.textContent = 'Pick a card to begin.'
+        live.textContent = 'New game ready.'
+        grid.replaceChildren()
+        deck.forEach((symbol, index) => {
+          const button = document.createElement('button')
+          button.type = 'button'
+          button.className = 'card'
+          button.textContent = '+'
+          button.setAttribute(
+            'aria-label',
+            'Card ' + (index + 1) + ', face down',
+          )
+          button.addEventListener('click', () => flip(index))
+          grid.append(button)
+        })
+      }
+      function flip(index) {
+        if (locked || matched.has(index) || opened.includes(index)) return
+        if (!timer) {
+          startedAt = Date.now()
+          timer = setInterval(clock, 1000)
+        }
+        const button = grid.children[index]
+        button.textContent = deck[index]
+        button.classList.add('open')
+        button.setAttribute(
+          'aria-label',
+          'Card ' + (index + 1) + ': ' + deck[index],
+        )
+        opened.push(index)
+        if (opened.length === 1) {
+          statusEl.textContent = 'Now find its match.'
+          return
+        }
+        moves++
+        movesEl.textContent = String(moves).padStart(2, '0')
+        const [a, b] = opened
+        if (deck[a] === deck[b]) {
+          matched.add(a)
+          matched.add(b)
+          pairs++
+          pairsEl.textContent = pairs + ' / 6'
+          ;[a, b].forEach((i) => {
+            const card = grid.children[i]
+            card.classList.remove('open')
+            card.classList.add('matched')
+            card.disabled = true
+            card.setAttribute('aria-label', 'Matched pair: ' + deck[i])
+          })
+          opened = []
+          statusEl.textContent = 'A match. Keep going!'
+          live.textContent = 'Match found. ' + pairs + ' of 6 pairs.'
+          if (pairs === 6) {
+            clearInterval(timer)
+            clock()
+            statusEl.textContent =
+              'All matched in ' + moves + ' moves. Well played!'
+            live.textContent =
+              'You won! ' + moves + ' moves in ' + timeEl.textContent + '.'
+            document.getElementById('reset').focus()
+          }
+        } else {
+          locked = true
+          statusEl.textContent = 'Not quite. Remember those two.'
+          live.textContent = 'No match. ' + moves + ' moves.'
+          timeout = setTimeout(() => {
+            ;[a, b].forEach((i) => {
+              const card = grid.children[i]
+              card.textContent = '+'
+              card.classList.remove('open')
+              card.setAttribute('aria-label', 'Card ' + (i + 1) + ', face down')
+            })
+            opened = []
+            locked = false
+            statusEl.textContent = 'Try another pair.'
+          }, 850)
+        }
+      }
+      document.getElementById('reset').addEventListener('click', newGame)
+      newGame()
+    </script>
+  </body>
+</html>

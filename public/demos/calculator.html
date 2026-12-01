@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#141a10" />
+    <title>Everyday Calculator — AJ's Playground</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: #141a10;
+        color: #e0ecd5;
+        font-family: ui-monospace, 'Courier New', monospace;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 25px;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button:focus-visible {
+        outline: 2px solid #c0e7a5;
+        outline-offset: 3px;
+      }
+      .app {
+        width: min(100%, 300px);
+      }
+      .label {
+        font-size: 9px;
+        letter-spacing: 2px;
+        color: #82956f;
+        margin: 0 0 15px;
+      }
+      .calculator {
+        padding: 22px;
+        background: #1c2516;
+        border: 1px solid #405431;
+        border-radius: 14px;
+        box-shadow: 0 20px 60px #0b10085e;
+      }
+      .display {
+        min-height: 100px;
+        text-align: right;
+        padding: 8px 3px 19px;
+        overflow: hidden;
+      }
+      .expression {
+        min-height: 18px;
+        font-size: 12px;
+        color: #8b9e79;
+      }
+      .answer {
+        display: block;
+        font-size: clamp(22px, 7vw, 39px);
+        color: #d8edc8;
+        letter-spacing: -2px;
+        overflow-wrap: anywhere;
+        line-height: 1.45;
+      }
+      .keys {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      .keys button {
+        border: 1px solid #3a4b2c;
+        background: #293820;
+        color: #d0dfc2;
+        min-height: 45px;
+        border-radius: 7px;
+        font-size: 16px;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+      }
+      .keys button:hover {
+        background: #405533;
+      }
+      .keys button:active {
+        transform: scale(0.94);
+      }
+      .keys .operator {
+        background: #3a512b;
+        color: #c0e7a5;
+      }
+      .keys .equals {
+        background: #c0e7a5;
+        color: #1e2e14;
+        border-color: #c0e7a5;
+      }
+      .keys .equals:hover {
+        background: #d3eebf;
+      }
+      .hint {
+        font:
+          9px/1.9 ui-monospace,
+          monospace;
+        color: #82956f;
+        text-align: center;
+        margin: 16px 0 0;
+      }
+      .hint kbd {
+        border: 1px solid #405431;
+        border-radius: 3px;
+        padding: 2px 4px;
+      }
+      a {
+        color: #b8d5a1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <p class="label">01 / EVERYDAY CALCULATOR</p>
+      <div class="calculator">
+        <div class="display">
+          <div id="expression" class="expression" aria-hidden="true">
+            a little everyday math.
+          </div>
+          <output
+            id="answer"
+            class="answer"
+            aria-live="polite"
+            aria-label="Result"
+            >0</output
+          >
+        </div>
+        <div class="keys" aria-label="Calculator keypad">
+          <button data-key="AC" aria-label="Clear all">AC</button
+          ><button data-key="sign" aria-label="Toggle positive or negative">
+            ±</button
+          ><button data-key="%" aria-label="Percent">%</button
+          ><button class="operator" data-key="/" aria-label="Divide">÷</button>
+          <button data-key="7">7</button><button data-key="8">8</button
+          ><button data-key="9">9</button
+          ><button class="operator" data-key="*" aria-label="Multiply">
+            ×
+          </button>
+          <button data-key="4">4</button><button data-key="5">5</button
+          ><button data-key="6">6</button
+          ><button class="operator" data-key="-" aria-label="Subtract">
+            −
+          </button>
+          <button data-key="1">1</button><button data-key="2">2</button
+          ><button data-key="3">3</button
+          ><button class="operator" data-key="+" aria-label="Add">+</button>
+          <button data-key="0">0</button
+          ><button data-key="." aria-label="Decimal point">.</button
+          ><button data-key="back" aria-label="Backspace">⌫</button
+          ><button class="equals" data-key="=" aria-label="Equals">=</button>
+        </div>
+      </div>
+      <p class="hint">
+        Made for your keyboard, too.<br /><kbd>Enter</kbd> to calculate ·
+        <kbd>Esc</kbd> to clear
+      </p>
+    </main>
+    <script>
+      'use strict'
+      let value = '0',
+        stored = null,
+        operation = null,
+        fresh = false
+      const answer = document.getElementById('answer'),
+        expression = document.getElementById('expression')
+      const symbols = { '+': '+', '-': '−', '*': '×', '/': '÷' }
+      function format(number) {
+        if (!Number.isFinite(number)) throw new Error('Invalid result')
+        return String(Number(number.toPrecision(12)))
+      }
+      function compute(a, b, op) {
+        if (op === '+') return a + b
+        if (op === '-') return a - b
+        if (op === '*') return a * b
+        if (op === '/') {
+          if (b === 0) throw new Error('Cannot divide by zero')
+          return a / b
+        }
+        return b
+      }
+      function reset() {
+        value = '0'
+        stored = null
+        operation = null
+        fresh = false
+        expression.textContent = 'a little everyday math.'
+      }
+      function press(key) {
+        try {
+          if (value === 'Error') reset()
+          if (/^\d$/.test(key)) {
+            if (fresh) {
+              value = key
+              fresh = false
+            } else if (value.replace(/[-.]/g, '').length < 12) {
+              value = value === '0' ? key : value + key
+            }
+          } else if (key === '.') {
+            if (fresh) {
+              value = '0.'
+              fresh = false
+            } else if (!value.includes('.') && !value.includes('e'))
+              value += '.'
+          } else if (key === 'AC') reset()
+          else if (key === 'back') {
+            if (fresh) {
+              value = '0'
+              fresh = false
+            } else value = value.length > 1 ? value.slice(0, -1) : '0'
+            if (value === '-') value = '0'
+          } else if (key === 'sign') value = format(-Number(value))
+          else if (key === '%') value = format(Number(value) / 100)
+          else if (symbols[key]) {
+            if (operation !== null && stored !== null && !fresh)
+              value = format(compute(stored, Number(value), operation))
+            stored = Number(value)
+            operation = key
+            fresh = true
+            expression.textContent = value + ' ' + symbols[key]
+          } else if (key === '=' && operation !== null && stored !== null) {
+            const second = Number(value)
+            expression.textContent =
+              stored + ' ' + symbols[operation] + ' ' + second + ' ='
+            value = format(compute(stored, second, operation))
+            operation = null
+            stored = null
+            fresh = true
+          }
+        } catch (error) {
+          value = 'Error'
+          expression.textContent = error.message
+          stored = null
+          operation = null
+          fresh = true
+        }
+        answer.textContent = value
+      }
+      document
+        .querySelectorAll('[data-key]')
+        .forEach((button) =>
+          button.addEventListener('click', () => press(button.dataset.key)),
+        )
+      document.addEventListener('keydown', (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return
+        let key = event.key
+        if (key === 'Enter') key = '='
+        if (key === 'Backspace') key = 'back'
+        if (key === 'Escape' || key === 'Delete') key = 'AC'
+        if (/^[0-9.+*/%=-]$/.test(key) || ['back', 'AC'].includes(key)) {
+          event.preventDefault()
+          press(key)
+        }
+      })
+    </script>
+  </body>
+</html>
