@@ -1,4 +1,6 @@
-# Ashish Anand — AJ
+# ASHISH ANAND (AJ) - PORTFOLIO
+
+**Live site: <https://a-j-27.github.io/>** — hosted free on GitHub Pages (24/7, worldwide CDN, no watermark).
 
 A personal portfolio for Ashish Anand, a B.Tech Computer Science & Engineering (AI & ML) undergraduate at Parul University, Vadodara (2026–2030).
 
@@ -28,6 +30,20 @@ npx serve dist/client
 ```
 
 There is no Netlify-specific code or configuration in this project; the build is plain Vite and works on any static host.
+
+## Deploying (publishing changes)
+
+The site auto-deploys: push to `main` and `.github/workflows/deploy.yml` builds and publishes
+to GitHub Pages in ~1 minute. Locally:
+
+```sh
+git add -A
+git commit -m "Describe the change"
+git push
+```
+
+Track a deployment: <https://github.com/A-J-27/A-J-27.github.io/actions>
+Live site: <https://a-j-27.github.io/>
 
 ## Checks
 
